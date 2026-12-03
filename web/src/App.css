@@ -1628,8 +1628,16 @@
     grid-template-columns: 1fr;
   }
 
+  /* On phones the reader stops being an inset card: it becomes a full-width
+     sheet, so the body only loses the page gutter instead of the gutter plus
+     the panel padding and border. */
   .reader {
-    padding-inline: 1.1rem;
+    margin-inline: -1rem;
+    padding: 1.15rem 1rem 1.5rem;
+    border-inline: 0;
+    border-block: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .listening-controls__voice {
