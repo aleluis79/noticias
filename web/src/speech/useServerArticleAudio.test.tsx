@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useServerArticleAudio } from './useServerArticleAudio'
 import { FakeAudio } from '../test/fakeAudio'
+import { installFakeMediaSession } from '../test/fakeMediaSession'
 import type { SpeechRate } from './speechModel'
 
 const baseOptions = {
@@ -15,7 +16,11 @@ const baseOptions = {
   onError: vi.fn(),
 }
 
+let restoreMediaSession: (() => void) | null = null
+
 afterEach(() => {
+  restoreMediaSession?.()
+  restoreMediaSession = null
   vi.unstubAllGlobals()
   FakeAudio.reset()
 })
@@ -136,5 +141,30 @@ describe('useServerArticleAudio', () => {
 
     expect(FakeAudio.instances).toHaveLength(0)
     expect(result.current.status).toBe('idle')
+  })
+
+  it('keeps the lockscreen in sync and responds to its buttons', () => {
+    const media = installFakeMediaSession()
+    restoreMediaSession = media.restore
+    const { result } = setup()
+
+    act(() => result.current.play())
+
+    expect(media.session.metadata).toMatchObject({
+      title: baseOptions.title,
+      artist: baseOptions.author,
+    })
+    expect(media.session.playbackState).toBe('playing')
+
+    act(() => media.session.trigger('pause'))
+    expect(result.current.status).toBe('paused')
+    expect(media.session.playbackState).toBe('paused')
+
+    act(() => media.session.trigger('play'))
+    expect(result.current.status).toBe('playing')
+
+    act(() => media.session.trigger('stop'))
+    expect(result.current.status).toBe('idle')
+    expect(media.session.playbackState).toBe('none')
   })
 })

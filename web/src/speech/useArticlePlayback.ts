@@ -12,8 +12,9 @@ export interface UseArticlePlaybackOptions extends UseArticleSpeechOptions {
 }
 
 /**
- * Picks the playback engine: local server audio on Firefox, the browser voice
- * everywhere else. A local audio failure falls back to the browser voice.
+ * Picks the playback engine: local server audio on Firefox and Android (where
+ * it keeps playing with the screen off), the browser voice everywhere else. A
+ * local audio failure falls back to the browser voice.
  */
 export function useArticlePlayback(
   options: UseArticlePlaybackOptions,

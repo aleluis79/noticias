@@ -7,10 +7,13 @@ export interface AudioSegment {
 
 /**
  * Firefox on Linux delegates speech to speech-dispatcher, which sounds robotic
- * and cuts off with local voices. It gets server-synthesized audio instead.
+ * and cuts off with local voices.
+ *
+ * Android stops `speechSynthesis` when the screen turns off, so it plays a real
+ * <audio> element instead: media playback keeps running in the background.
  */
 export function usesServerSpeech(userAgent: string): boolean {
-  return /firefox|fxios/i.test(userAgent)
+  return /firefox|fxios|android/i.test(userAgent)
 }
 
 export function buildAudioSegments(paragraphCount: number): AudioSegment[] {

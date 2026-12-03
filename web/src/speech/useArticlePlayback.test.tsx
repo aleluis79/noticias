@@ -11,6 +11,8 @@ const firefoxUserAgent =
   'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'
 const chromeUserAgent =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36'
+const androidUserAgent =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'
 
 const baseOptions = {
   articleKey: 'https://www.clarin.com/nota',
@@ -59,7 +61,7 @@ describe('useArticlePlayback', () => {
     expect(result.current.voices).toHaveLength(0)
   })
 
-  it('keeps speech synthesis on Chrome without requesting audio', () => {
+  it('keeps speech synthesis on desktop Chrome without requesting audio', () => {
     const { result, fake } = setup(chromeUserAgent)
 
     act(() => result.current.play())
@@ -67,6 +69,17 @@ describe('useArticlePlayback', () => {
     expect(FakeAudio.instances).toHaveLength(0)
     expect(fake.spoken[0]?.text).toBe('El título de la nota')
     expect(result.current.voices.length).toBeGreaterThan(0)
+  })
+
+  it('uses local audio on Android so it survives the screen locking', () => {
+    const { result, fake } = setup(androidUserAgent)
+
+    act(() => result.current.play())
+
+    expect(FakeAudio.instances).toHaveLength(3)
+    expect(FakeAudio.instances[0].src).toContain('part=title')
+    expect(fake.spoken).toHaveLength(0)
+    expect(result.current.status).toBe('playing')
   })
 
   it('falls back to the browser voice when local audio fails', () => {

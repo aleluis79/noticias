@@ -82,11 +82,11 @@ El frontend queda en `http://localhost:5173`. La URL de la API está definida en
 | `pnpm lint` | Lint con Oxlint |
 | `pnpm preview` | Vista previa del build |
 
-En Chrome y el resto de los navegadores la reproducción usa `speechSynthesis` y las voces del dispositivo. En Firefox se usa la voz local de la API (Piper) porque las voces del sistema en Linux suenan robóticas; si la API no está disponible, vuelve sola a la voz del navegador. La reproducción no continúa con la pantalla bloqueada.
+En Chrome de escritorio y el resto de los navegadores la reproducción usa `speechSynthesis` y las voces del dispositivo. En Firefox y en Android se usa la voz local de la API (Piper): las voces del sistema en Linux suenan robóticas y Android corta `speechSynthesis` al apagar la pantalla. El audio se reproduce con un elemento `<audio>` y Media Session, así que sigue sonando con la pantalla bloqueada y muestra los controles en la notificación. Si la API no está disponible, vuelve sola a la voz del navegador.
 
-## Voz local (Firefox)
+## Voz local (Firefox y Android)
 
-Firefox en Linux sintetiza con `speech-dispatcher`/espeak y suena robótico. Para ese navegador, la API genera el audio con **Piper** y una voz neuronal argentina, sin claves ni costos por uso.
+Firefox en Linux sintetiza con `speech-dispatcher`/espeak y suena robótico, y Android suspende la síntesis del navegador con la pantalla apagada. Para esos casos, la API genera el audio con **Piper** y una voz neuronal argentina, sin claves ni costos por uso.
 
 ```bash
 make install-tts
@@ -97,7 +97,7 @@ El script descarga Piper y el modelo `es_AR-daniela-high` en `api/.tts/` (ignora
 - Endpoint: `GET /api/news/audio?url=...&part=title|attribution|body&index=N`.
 - Caché en disco por nota y segmento; los pedidos concurrentes comparten una sola síntesis.
 - Mientras suena un párrafo, el lector precarga los dos siguientes para que el cambio no tenga espera.
-- Si faltan Piper o el modelo, la API responde 503 y Firefox usa la voz del navegador como antes.
+- Si faltan Piper o el modelo, la API responde 503 y el navegador usa su propia voz como antes.
 - Variables: `Tts__Enabled`, `Tts__PiperPath`, `Tts__ModelPath`, `Tts__FfmpegPath`, `Tts__CacheDirectory`, `Tts__MaxConcurrent`.
 - El modelo se entrenó con el dataset [OpenSLR 61](https://www.openslr.org/61/) (Attribution-ShareAlike 4.0) y se distribuye desde [`rhasspy/piper-voices`](https://huggingface.co/rhasspy/piper-voices).
 
@@ -208,7 +208,7 @@ Después entrá a `http://localhost:5173` en tu navegador. Tené en cuenta que `
 | `GET` | `/api/news` | Devuelve los titulares agregados (caché de 5 minutos). |
 | `GET` | `/api/news?refresh=true` | Fuerza la re-descarga de todas las fuentes. |
 | `GET` | `/api/news/content?url={url}` | Extrae el autor, el cuerpo completo y los medios opcionales de una nota. Solo acepta URLs de las fuentes configuradas. |
-| `GET` | `/api/news/audio?url={url}&part=title\|attribution\|body&index={n}` | Devuelve el audio local de un segmento de la nota (Firefox). Requiere `make install-tts`. |
+| `GET` | `/api/news/audio?url={url}&part=title\|attribution\|body&index={n}` | Devuelve el audio local de un segmento de la nota (Firefox y Android). Requiere `make install-tts`. |
 | `GET` | `/api/news/summary?url={url}` | Devuelve el resumen guardado de una nota o 404 si todavía no existe. |
 | `POST` | `/api/news/summary?url={url}` | Genera y guarda el resumen; si ya existe, devuelve el guardado sin llamar al modelo. |
 | `GET` | `/api/stories` | Agrupa los titulares en historias y devuelve la cobertura por medio. Es lo que consume la portada. |

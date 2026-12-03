@@ -6,6 +6,11 @@ import {
   buildAudioSegments,
   type AudioSegment,
 } from './playbackModel'
+import {
+  setMediaSessionHandlers,
+  updateNowPlaying,
+  updatePlaybackState,
+} from './mediaSession'
 
 export interface UseServerArticleAudioOptions {
   articleKey: string | null
@@ -65,6 +70,11 @@ export function useServerArticleAudio({
   const statusRef = useRef(status)
   const rateRef = useRef(rate)
   const onErrorRef = useRef(onError)
+  const controlsRef = useRef({
+    play: () => {},
+    pause: () => {},
+    stop: () => {},
+  })
 
   useEffect(() => {
     statusRef.current = status
@@ -241,6 +251,45 @@ export function useServerArticleAudio({
     disposeAudio()
     setStatus('idle')
   }, [disposeAudio])
+
+  useEffect(() => {
+    controlsRef.current = { play, pause, stop }
+  })
+
+  // Media Session keeps audio playing when Android locks the screen and gives
+  // the lock screen working play, pause and stop buttons.
+  useEffect(() => {
+    if (!enabled || !available) {
+      return
+    }
+
+    setMediaSessionHandlers({
+      play: () => controlsRef.current.play(),
+      pause: () => controlsRef.current.pause(),
+      stop: () => controlsRef.current.stop(),
+    })
+
+    return () => {
+      setMediaSessionHandlers(null)
+      updatePlaybackState('idle')
+    }
+  }, [enabled, available])
+
+  useEffect(() => {
+    if (!enabled || !available) {
+      return
+    }
+
+    updatePlaybackState(status)
+  }, [enabled, available, status])
+
+  useEffect(() => {
+    if (!enabled || !available) {
+      return
+    }
+
+    updateNowPlaying(title, author)
+  }, [author, available, enabled, title])
 
   const previousKey = useRef(articleKey)
   useEffect(() => {

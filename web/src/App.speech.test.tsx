@@ -201,6 +201,21 @@ describe('App speech integration', () => {
     expect(speech?.fake.spoken).toHaveLength(0)
   })
 
+  it('uses local audio on Android so playback survives the screen locking', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36',
+    )
+    vi.stubGlobal('Audio', FakeAudio)
+    await openStoryAtArticle()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escuchar' }))
+
+    expect(FakeAudio.instances).toHaveLength(3)
+    expect(FakeAudio.instances[0].src).toContain('/api/news/audio')
+    expect(FakeAudio.instances[0].src).toContain('part=title')
+    expect(speech?.fake.spoken).toHaveLength(0)
+  })
+
   it('hides the control when the browser has no speech synthesis', async () => {
     uninstallSpeech()
     mockApi()
